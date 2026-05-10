@@ -1,0 +1,61 @@
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+local rootPart = character:WaitForChild("HumanoidRootPart")
+
+local blacklist = {
+	["rbxassetid://14347157007"] = true,
+	["rbxassetid://17799198808"] = true,
+	["rbxassetid://10473654583"] = true,
+	["rbxassetid://10473655645"] = true,
+	["rbxassetid://10491993682"] = true,
+	["rbxassetid://10480796021"] = true,
+	["rbxassetid://10470389827"] = true,
+	["rbxassetid://14516273501"] = true,
+	["rbxassetid://7815618175"] = true,
+	["rbxassetid://7807831448"] = true,
+}
+
+local function getLowestHealthTarget()
+	local target, minHealth = nil, math.huge
+
+	for _, obj in pairs(workspace:GetDescendants()) do
+		if obj:IsA("Humanoid") and obj.Parent ~= character then
+			local model = obj.Parent
+			local hrp = model:FindFirstChild("HumanoidRootPart")
+
+			if hrp and (Players:GetPlayerFromCharacter(model) or model.Name:find("Dummy")) then
+				if obj.Health > 0 and obj.Health < minHealth then
+					minHealth = obj.Health
+					target = hrp
+				end
+			end
+		end
+	end
+
+	return target
+end
+
+humanoid.AnimationPlayed:Connect(function(track)
+	local animId = track.Animation.AnimationId
+
+	if blacklist[animId] then
+		return
+	end
+
+	local target = getLowestHealthTarget()
+	if not target then
+		return
+	end
+
+	local duration = (rootPart.Position - target.Position).Magnitude / 300
+
+	TweenService:Create(
+		rootPart,
+		TweenInfo.new(duration, Enum.EasingStyle.Linear),
+		{CFrame = target.CFrame * CFrame.new(0, 0, 2)}
+	):Play()
+end)
